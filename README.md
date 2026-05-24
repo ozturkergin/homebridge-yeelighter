@@ -14,24 +14,12 @@ This is a fork of the original [homebridge-yeelighter](https://github.com/cellco
 
 ## Installation
 
-### Standard Installation
-
-Install this plugin globally using `npm`:
-```bash
-npm install -g homebridge-yeelighter-ergin
-```
-
 ### Installation from GitHub Releases (`.tgz` file)
 
 If you are running the Homebridge service (`hb-service`), you can install this plugin directly from the compiled tarball (`.tgz`) hosted on GitHub (e.g. from your repository releases):
 
 ```bash
-hb-service add https://github.com/ozturkergin/homebridge-yeelighter/releases/download/v1.0.0/homebridge-yeelighter-ergin-1.0.0.tgz
-```
-
-Alternatively, you can install it globally via `npm` directly from the `.tgz` URL:
-```bash
-npm install -g https://github.com/ozturkergin/homebridge-yeelighter/releases/download/v1.0.0/homebridge-yeelighter-ergin-1.0.0.tgz
+sudo hb-service add https://raw.githubusercontent.com/ozturkergin/homebridge-yeelighter/master/homebridge-yeelighter-ergin-1.0.0.tgz
 ```
 
 ---
@@ -57,7 +45,6 @@ For advanced configuration options, including manual IP configurations and custo
 
 ## Links & Attribution
 * **Project Repository**: [https://github.com/ozturkergin/homebridge-yeelighter](https://github.com/ozturkergin/homebridge-yeelighter)
-* **Author of this Fork**: [Ergin](https://github.com/ozturkergin)
 * **Original Repository**: [https://github.com/cellcortex/homebridge-yeelighter](https://github.com/cellcortex/homebridge-yeelighter)
 * **Original Author**: [Thomas Kroeber (cellcortex)](https://github.com/cellcortex)
 
