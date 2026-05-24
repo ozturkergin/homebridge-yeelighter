@@ -26,7 +26,7 @@ npm install -g homebridge-yeelighter-ergin
 If you are running the Homebridge service (`hb-service`), you can install this plugin directly from the compiled tarball (`.tgz`) hosted on GitHub (e.g. from your repository releases):
 
 ```bash
-hb-service add homebridge-yeelighter-ergin@https://github.com/ozturkergin/homebridge-yeelighter/releases/download/v1.0.0/homebridge-yeelighter-ergin-1.0.0.tgz
+hb-service add https://github.com/ozturkergin/homebridge-yeelighter/releases/download/v1.0.0/homebridge-yeelighter-ergin-1.0.0.tgz
 ```
 
 Alternatively, you can install it globally via `npm` directly from the `.tgz` URL:
