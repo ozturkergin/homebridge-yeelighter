@@ -70,6 +70,7 @@
   },
   "homepage": "https://github.com/ozturkergin/homebridge-yeelighter#readme",
   "scripts": {
+    "prepare": "npm run build",
     "lint": "eslint src/**.ts --max-warnings=0",
     "watch": "npm run build && npm link && nodemon",
     "clean": "rm -rf ./dist",
