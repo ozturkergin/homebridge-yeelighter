@@ -18,6 +18,7 @@ class BackgroundLightService extends lightservice_1.LightService {
     }
     async installHandlers() {
         this.handleCharacteristic(this.platform.Characteristic.On, async () => this.getAttribute("bg_power"), async (value) => {
+            this.setAttributes({ bg_power: value });
             if (this.platform.config.faultyYeelightBackgroundToggling && value) {
                 // We have to set lastSat & lastHue as it is used by setHSV command
                 if (!this.lastSat) {

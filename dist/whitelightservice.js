@@ -17,7 +17,10 @@ class WhiteLightService extends lightservice_1.LightService {
         this.handleCharacteristic(this.platform.Characteristic.On, async () => {
             const attributes = await this.attributes();
             return attributes.power;
-        }, (value) => this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]));
+        }, async (value) => {
+            this.setAttributes({ power: value });
+            await this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]);
+        });
         this.handleCharacteristic(this.platform.Characteristic.Brightness, async () => {
             const attributes = await this.attributes();
             return attributes.bright;

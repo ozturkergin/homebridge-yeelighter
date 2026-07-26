@@ -93,9 +93,8 @@ export class TemperatureLightService extends LightService implements ConcreteLig
 
           if (value) {
             this.sendDebouncedPower(this.powerMode || POWERMODE_CT);
-            // await this.sendCommand("set_power", ["on", "sudden", 0, this.powerMode || POWERMODE_CT]);
           } else {
-            this.sendDebouncedPower();
+            this.sendDebouncedPowerOverride();
           }
           this.setAttributes({ power: value });
         }

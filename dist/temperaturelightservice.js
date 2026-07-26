@@ -84,10 +84,9 @@ class TemperatureLightService extends lightservice_1.LightService {
                 this.log(`Manual power setting with powerMode: ${this.powerMode}`, value);
                 if (value) {
                     this.sendDebouncedPower(this.powerMode || lightservice_1.POWERMODE_CT);
-                    // await this.sendCommand("set_power", ["on", "sudden", 0, this.powerMode || POWERMODE_CT]);
                 }
                 else {
-                    this.sendDebouncedPower();
+                    this.sendDebouncedPowerOverride();
                 }
                 this.setAttributes({ power: value });
             }

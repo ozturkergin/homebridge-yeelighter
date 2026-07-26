@@ -22,9 +22,10 @@ class ColorLightService extends lightservice_1.LightService {
         this.installHandlers();
     }
     async installHandlers() {
-        this.handleCharacteristic(this.platform.Characteristic.On, async () => this.getAttribute("power"), (value) => {
+        this.handleCharacteristic(this.platform.Characteristic.On, async () => this.getAttribute("power"), async (value) => {
             this.cancelAllDebounces();
-            return this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]);
+            this.setAttributes({ power: value });
+            await this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]);
         });
         this.handleCharacteristic(this.platform.Characteristic.Brightness, async () => this.getAttribute("bright"), async (value) => {
             this.log(`set brightness to ${value}`);
