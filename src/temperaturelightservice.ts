@@ -89,7 +89,7 @@ export class TemperatureLightService extends LightService implements ConcreteLig
         if (this.config.ignorePower && value) {
           this.log(`Ignoring explicit power on`);
         } else {
-          this.debug(`Manual power setting with powerMode: ${this.powerMode}`, value);
+          this.log(`Manual power setting with powerMode: ${this.powerMode}`, value);
 
           if (value) {
             this.sendDebouncedPower(this.powerMode || POWERMODE_CT);
@@ -149,6 +149,7 @@ export class TemperatureLightService extends LightService implements ConcreteLig
       },
       async (value) => {
         await this.ensurePowerMode(POWERMODE_CT);
+        this.log(`setCT: ${convertColorTemperature(value)} (${value} mired)`);
         await this.sendAnimatedCommand("set_ct_abx", convertColorTemperature(value));
         this.setAttributes({ ct: convertColorTemperature(value) });
 

@@ -51,7 +51,7 @@ export class ColorLightService extends LightService implements ConcreteLightServ
         async (value) => {
           const kelvin = convertColorTemperature(value);
           await this.ensurePowerMode(POWERMODE_CT);
-          this.debug(`setCT: ${convertColorTemperature(value)}`);
+          this.log(`setCT: ${convertColorTemperature(value)}`);
           await this.sendAnimatedCommand("set_ct_abx", kelvin);
           this.setAttributes({ ct: kelvin });
           this.updateColorFromCT(value);
@@ -68,7 +68,7 @@ export class ColorLightService extends LightService implements ConcreteLightServ
       this.platform.Characteristic.Hue,
       async () => {
         const attributes = await this.attributes();
-        this.log(`getHue: ${JSON.stringify(attributes)}`);
+        this.debug(`getHue: ${JSON.stringify(attributes)}`);
         return attributes.hue;
       },
       async (value) => {
@@ -91,7 +91,7 @@ export class ColorLightService extends LightService implements ConcreteLightServ
   }
 
   public onAttributesUpdated = (newAttributes: Attributes) => {
-    this.debug(`color light updated ${JSON.stringify(newAttributes)}`);
+    this.log(`color light updated ${JSON.stringify(newAttributes)}`);
     this.powerMode = powerModeFromColorModeAndActiveMode(newAttributes.color_mode, newAttributes.active_mode);
     if (this.powerMode === POWERMODE_HSV) {
       this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.sat);

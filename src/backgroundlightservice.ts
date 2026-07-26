@@ -72,7 +72,7 @@ export class BackgroundLightService extends LightService implements ConcreteLigh
         },
         async (value) => {
           await this.ensurePowerMode(POWERMODE_CT, "bg_");
-          this.debug(`setCT ${convertColorTemperature(value)}`);
+          this.log(`setCT ${convertColorTemperature(value)}`);
           await this.sendAnimatedCommand("bg_set_ct_abx", convertColorTemperature(value));
           this.updateColorFromCT(value);
           this.saveDefaultIfNeeded();
@@ -103,7 +103,7 @@ export class BackgroundLightService extends LightService implements ConcreteLigh
   }
 
   public onAttributesUpdated = (newAttributes: Attributes) => {
-    this.debug(`backlight updated ${JSON.stringify(newAttributes)}`);
+    this.log(`backlight updated ${JSON.stringify(newAttributes)}`);
     this.powerMode = powerModeFromColorModeAndActiveMode(newAttributes.bg_lmode, 0);
 
     this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.bg_sat);

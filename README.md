@@ -14,15 +14,11 @@ This is a fork of the original [homebridge-yeelighter](https://github.com/cellco
 
 ## Installation
 
-### Installation from GitHub Releases (`.tgz` file)
-
-If you are running the Homebridge service (`hb-service`), you can install this plugin directly from the compiled tarball (`.tgz`) hosted on GitHub (e.g. from your repository releases):
+If you are running the Homebridge service (`hb-service`), you can install this plugin directly:
 
 ```bash
-sudo hb-service add https://raw.githubusercontent.com/ozturkergin/homebridge-yeelighter/master/homebridge-yeelighter-ergin-1.0.0.tgz
+sudo hb-service add https://github.com/ozturkergin/homebridge-yeelighter
 ```
-
----
 
 ## Configuration
 
