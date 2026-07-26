@@ -14,13 +14,7 @@ This is a fork of the original [homebridge-yeelighter](https://github.com/cellco
 
 ## Installation
 
-### Fast Installation (Recommended for Raspberry Pi - ~2 seconds)
-
-```bash
-sudo hb-service add https://raw.githubusercontent.com/ozturkergin/homebridge-yeelighter/master/homebridge-yeelighter-ergin-1.0.1.tgz
-```
-
-### Installation from Git Repository
+If you are running the Homebridge service (`hb-service`), you can install this plugin directly:
 
 ```bash
 sudo hb-service add https://github.com/ozturkergin/homebridge-yeelighter

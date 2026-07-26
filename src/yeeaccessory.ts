@@ -285,7 +285,7 @@ export class YeeAccessory {
     const transaction = this.transactions.get(id);
     const keepAlive = this.keepAlives.delete(id);
     if (!transaction && !keepAlive) {
-      this.warn(`no transactions found for ${id}`);
+      this.debug(`no transactions found for ${id}`);
     }
     if (transaction) {
       const seconds = (Date.now() - transaction.timestamp) / 1000;
@@ -300,7 +300,7 @@ export class YeeAccessory {
     } else if (result && result.length > 3) {
       this.connected = true;
       if (this.lastCommandId != id) {
-        this.warn(`update with unexpected id: ${id}, expected: ${this.lastCommandId}`);
+        this.debug(`update with id: ${id}, last command id: ${this.lastCommandId}`);
         this.lastCommandId = id;
       }
 
