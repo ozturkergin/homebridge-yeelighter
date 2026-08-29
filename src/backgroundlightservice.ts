@@ -26,22 +26,28 @@ export class BackgroundLightService extends LightService implements ConcreteLigh
         this.setAttributes({ bg_power: value });
         if (this.platform.config.faultyYeelightBackgroundToggling && value) {
           // We have to set lastSat & lastHue as it is used by setHSV command
-          if (!this.lastSat) {
+          if (this.lastSat === undefined) {
             this.lastSat = await this.getAttribute("bg_sat");
           }
-          if (!this.lastHue) {
+          if (this.lastHue === undefined) {
             this.lastHue = await this.getAttribute("bg_hue");
           }
           // Then to workaround issue with turning the light ON, we send set_scene command with built-in scene id 9_055_202
           await this.sendCommandPromiseWithErrorHandling("bg_set_scene", ["color", 9_055_202, -1]);
           // And to get the colors we wanted, not the one from the scene, we send set_hsv command
           await this.setHSV("bg_");
-        } else {
+        } else if (value) {
           await this.sendCommandPromiseWithErrorHandling("bg_set_power", [
-            value ? "on" : "off",
+            "on",
             "smooth",
             500,
             POWERMODE_HSV
+          ]);
+        } else {
+          await this.sendCommandPromiseWithErrorHandling("bg_set_power", [
+            "off",
+            "smooth",
+            500
           ]);
         }
       }

@@ -11,11 +11,11 @@ class ColorLightService extends lightservice_1.LightService {
             if (this.powerMode === lightservice_1.POWERMODE_HSV) {
                 this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.sat);
                 this.updateCharacteristic(this.platform.Characteristic.Hue, newAttributes.hue);
-                this.updateCharacteristic(this.platform.Characteristic.Brightness, newAttributes.bright);
             }
             if (this.powerMode === lightservice_1.POWERMODE_CT) {
                 this.updateCharacteristic(this.platform.Characteristic.ColorTemperature, (0, lightservice_1.convertColorTemperature)(newAttributes.ct));
             }
+            this.updateCharacteristic(this.platform.Characteristic.Brightness, newAttributes.bright);
             this.updateCharacteristic(this.platform.Characteristic.On, newAttributes.power);
         };
         this.service.displayName = "Color Light";
@@ -25,7 +25,7 @@ class ColorLightService extends lightservice_1.LightService {
         this.handleCharacteristic(this.platform.Characteristic.On, async () => this.getAttribute("power"), async (value) => {
             this.cancelAllDebounces();
             this.setAttributes({ power: value });
-            await this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]);
+            await this.sendCommand("set_power", value ? ["on", "smooth", 500, this.powerMode || lightservice_1.POWERMODE_HSV] : ["off", "smooth", 500]);
         });
         this.handleCharacteristic(this.platform.Characteristic.Brightness, async () => this.getAttribute("bright"), async (value) => {
             this.log(`set brightness to ${value}`);

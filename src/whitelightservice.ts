@@ -22,7 +22,7 @@ export class WhiteLightService extends LightService implements ConcreteLightServ
       },
       async (value) => {
         this.setAttributes({ power: value });
-        await this.sendCommand("set_power", [value ? "on" : "off", "smooth", 500, 0]);
+        await this.sendCommand("set_power", value ? ["on", "smooth", 500, 0] : ["off", "smooth", 500]);
       }
     );
     this.handleCharacteristic(

@@ -46,8 +46,8 @@ export declare class Device extends EventEmitter {
     bindSocket(): void;
     socketClosed(error?: Error): void;
     didConnect(): void;
-    didReceiveResponse(data: any): void;
-    sendCommand(data: any): void;
-    updateDevice(device: any): void;
+    didReceiveResponse(data: Buffer): void;
+    sendCommand(data: Command): boolean;
+    updateDevice(device: DeviceInfo): void;
 }
 //# sourceMappingURL=yeedevice.d.ts.map

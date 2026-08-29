@@ -43,18 +43,12 @@ class Device extends node_events_1.EventEmitter {
     reconnect() {
         try {
             this.forceDisconnect = false;
-            if (this.socket && this.socket.errored) {
+            if (this.socket) {
+                this.socket.removeAllListeners();
                 this.socket.destroy();
                 this.socket = undefined;
             }
-            if (!this.socket || this.socket.destroyed || this.socket.closed || this.socket.errored) {
-                this.socket = new node_net_1.default.Socket({ allowHalfOpen: false });
-                this.bindSocket();
-                this.socket.connect({ host: this.info.host, port: this.info.port }, () => {
-                    this.didConnect();
-                    this.emit("connected");
-                });
-            }
+            this.connect();
         }
         catch (error) {
             this.socketClosed(error);
@@ -63,6 +57,14 @@ class Device extends node_events_1.EventEmitter {
     connect() {
         try {
             this.forceDisconnect = false;
+            if (this.retryTimer) {
+                clearTimeout(this.retryTimer);
+                delete this.retryTimer;
+            }
+            if (this.socket) {
+                this.socket.removeAllListeners();
+                this.socket.destroy();
+            }
             this.socket = new node_net_1.default.Socket({ allowHalfOpen: false });
             this.bindSocket();
             this.socket.connect({ host: this.info.host, port: this.info.port }, () => {
@@ -75,11 +77,13 @@ class Device extends node_events_1.EventEmitter {
         }
     }
     disconnect(forceDisconnect = true) {
-        var _a;
         this.forceDisconnect = forceDisconnect;
         this.connected = false;
-        (_a = this.socket) === null || _a === void 0 ? void 0 : _a.destroy();
-        delete this.socket;
+        if (this.socket) {
+            this.socket.removeAllListeners();
+            this.socket.destroy();
+            delete this.socket;
+        }
         this.emit("disconnected");
         if (this.forceDisconnect && this.retryTimer) {
             clearTimeout(this.retryTimer);
@@ -87,17 +91,25 @@ class Device extends node_events_1.EventEmitter {
         }
     }
     bindSocket() {
-        var _a, _b, _c;
-        (_a = this.socket) === null || _a === void 0 ? void 0 : _a.on("data", (data) => {
+        if (!this.socket) {
+            return;
+        }
+        this.socket.setKeepAlive(true, 10000);
+        this.socket.on("data", (data) => {
             this.didReceiveResponse(data);
         });
-        (_b = this.socket) === null || _b === void 0 ? void 0 : _b.on("error", (error) => {
+        this.socket.on("error", (error) => {
             this.emit("socketError", error);
             this.socketClosed(error);
         });
-        (_c = this.socket) === null || _c === void 0 ? void 0 : _c.on("end", () => {
+        this.socket.on("end", () => {
             this.emit("socketEnd");
             this.socketClosed();
+        });
+        this.socket.on("close", (hadError) => {
+            if (!hadError) {
+                this.socketClosed();
+            }
         });
     }
     socketClosed(error) {
@@ -105,26 +117,29 @@ class Device extends node_events_1.EventEmitter {
             return;
         }
         if (error) {
-            if (error.message.includes("EHOSTUNREACH")) {
-                // unreachable, no need to retry
-                this.disconnect(true);
-            }
-            else {
-                console.log(`Socket Closed with error "${error.name}, retrying to connect in 5s"`, error.message);
-                this.disconnect(false);
-                if (this.retryTimer) {
-                    clearTimeout(this.retryTimer);
-                    delete this.retryTimer;
-                }
-                this.retryTimer = setTimeout(this.connect.bind(this), 5000);
+            this.emit("deviceError", error);
+            if (this.debug) {
+                console.log(`[${this.info.id}] Socket closed with error "${error.name}", retrying in 5s:`, error.message);
             }
         }
-        else {
-            this.disconnect(false);
+        else if (this.debug) {
+            console.log(`[${this.info.id}] Socket closed, retrying in 5s`);
         }
+        this.disconnect(false);
+        if (this.retryTimer) {
+            clearTimeout(this.retryTimer);
+            delete this.retryTimer;
+        }
+        this.retryTimer = setTimeout(() => {
+            this.connect();
+        }, 5000);
     }
     didConnect() {
         this.connected = true;
+        if (this.retryTimer) {
+            clearTimeout(this.retryTimer);
+            delete this.retryTimer;
+        }
     }
     didReceiveResponse(data) {
         const combined = this.rest + data.toString("utf8");
@@ -136,11 +151,11 @@ class Device extends node_events_1.EventEmitter {
             }
             try {
                 const response = JSON.parse(dataString);
-                if (response.id) {
+                if (response.id || response.method === "props" || response.method) {
                     this.emit("deviceUpdate", response);
                 }
-                else {
-                    // invalid message (disabled logging since this seems to happen regularly for some lights)
+                else if (this.debug) {
+                    console.log(`[${this.info.id}] Unhandled message:`, dataString);
                 }
             }
             catch (error) {
@@ -150,17 +165,26 @@ class Device extends node_events_1.EventEmitter {
     }
     sendCommand(data) {
         const cmd = JSON.stringify(data);
-        if (this.connected && this.socket) {
+        if (this.connected && this.socket && !this.socket.destroyed) {
             try {
                 this.socket.write(cmd + "\r\n");
+                return true;
             }
             catch (error) {
                 this.socketClosed(error);
+                return false;
             }
+        }
+        else {
+            if (this.debug) {
+                console.log(`[${this.info.id}] sendCommand called while disconnected, attempting reconnect...`);
+            }
+            this.reconnect();
+            return false;
         }
     }
     updateDevice(device) {
-        this.info = device;
+        this.info = { ...this.info, ...device };
     }
 }
 exports.Device = Device;

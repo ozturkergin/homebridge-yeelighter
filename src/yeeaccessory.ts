@@ -14,6 +14,8 @@ interface IncomingMessage {
   id?: number;
   result?: any[];
   error?: any;
+  method?: string;
+  params?: Record<string, any>;
 }
 
 export interface OverrideLightConfiguration {
@@ -90,7 +92,10 @@ export class YeeAccessory {
     const cache = YeeAccessory.handledAccessories.get(device.info.id);
     if (cache) {
       cache.debug("cache hit");
-      cache.device.reconnect();
+      cache.device.updateDevice(device.info);
+      if (!cache.connected) {
+        cache.device.reconnect();
+      }
       return cache;
     }
     const a = new YeeAccessory(platform, device, accessory, ambientAccessory);
@@ -239,32 +244,24 @@ export class YeeAccessory {
       try {
         await withTimeout(
           this.sendCommandPromise("get_prop", this.device.info.trackedAttributes),
-          this.platform.config.timeout || 1000
+          this.platform.config.timeout || 2000
         );
         // Cache the response with the current timestamp
-        this.lastFetchTime = now;
+        this.lastFetchTime = Date.now();
         return this.attributes;
       } catch (error: unknown) {
         if (error instanceof Error && error.message === "__timeout__") {
-          if (this.attributes.name == "unknown") {
-            this.warn("Retrieving attributes timed out. Using last attributes.");
-          } else {
-            this.error("Retrieving attributes timed out. Returning EMPTY attributes.");
-            // can't throw here - it would take down homebridge
-            // throw new Error("timeout");
-          }
-          // If the request times out, return the cached response
-          return this.attributes;
+          this.warn("Retrieving attributes timed out. Using last cached attributes.");
+        } else {
+          this.warn("Retrieving attributes failed. Using last cached attributes.", error);
         }
-        this.warn("Retrieving attributes failed. Using last attributes.", error);
-        // If there's an error and we have a cached response, return it
         return this.attributes;
       } finally {
         // Clear the fetchInProgress flag
         this.fetchInProgress = undefined;
       }
     })();
-    return this.attributes;
+    return await this.fetchInProgress;
   };
 
   public setAttributes(attributes: Partial<Attributes>) {
@@ -272,16 +269,49 @@ export class YeeAccessory {
   }
 
   private onDeviceUpdate = (update: IncomingMessage) => {
-    const { id, result, error } = update;
+    const { id, result, error, method, params } = update;
 
     this.updateTimestamp = Date.now();
+
+    // Handle real-time push notifications from Yeelight (method: "props")
+    if (method === "props" && params) {
+      this.connected = true;
+      this.debug("received push update (props):", params);
+      const newAttributes = { ...this.attributes };
+      for (const [key, rawValue] of Object.entries(params)) {
+        if (key in EMPTY_ATTRIBUTES) {
+          switch (typeof EMPTY_ATTRIBUTES[key]) {
+            case "number": {
+              if (rawValue !== "" && rawValue !== undefined && !Number.isNaN(Number(rawValue))) {
+                newAttributes[key] = Number(rawValue);
+              }
+              break;
+            }
+            case "boolean": {
+              if (typeof rawValue === "boolean") {
+                newAttributes[key] = rawValue;
+              } else if (typeof rawValue === "string") {
+                newAttributes[key] = rawValue === "on";
+              }
+              break;
+            }
+            default: {
+              newAttributes[key] = String(rawValue);
+              break;
+            }
+          }
+        }
+      }
+      this.onUpdateAttributes(newAttributes);
+      return;
+    }
 
     if (!id) {
       // this is some strange unknown message
       this.warn("unknown response", update);
       return;
     }
-    // the the promise for the transaction
+    // the promise for the transaction
     const transaction = this.transactions.get(id);
     const keepAlive = this.keepAlives.delete(id);
     if (!transaction && !keepAlive) {
@@ -297,7 +327,7 @@ export class YeeAccessory {
       this.debug(`received ${id}: OK`);
       transaction?.resolve();
       // simple ok
-    } else if (result && result.length > 3) {
+    } else if (result && result.length >= 3) {
       this.connected = true;
       if (this.lastCommandId != id) {
         this.debug(`update with id: ${id}, last command id: ${this.lastCommandId}`);
@@ -306,23 +336,28 @@ export class YeeAccessory {
 
       const seconds = (Date.now() - this.heartbeatTimestamp) / 1000;
       this.debug(`received update ${id} after ${seconds}s: ${JSON.stringify(result)}`);
-      const newAttributes = { ...EMPTY_ATTRIBUTES };
-      for (const key of Object.keys(this.attributes)) {
+      const newAttributes = { ...this.attributes };
+      for (const key of Object.keys(EMPTY_ATTRIBUTES)) {
         const index = TRACKED_ATTRIBUTES.indexOf(key);
-        switch (typeof EMPTY_ATTRIBUTES[key]) {
-          case "number": {
-            if (!Number.isNaN(Number(result[index]))) {
-              newAttributes[key] = Number(result[index]);
+        if (index !== -1 && index < result.length) {
+          const attributeValue = result[index];
+          if (attributeValue !== "" && attributeValue !== undefined && attributeValue !== null) {
+            switch (typeof EMPTY_ATTRIBUTES[key]) {
+              case "number": {
+                if (!Number.isNaN(Number(attributeValue))) {
+                  newAttributes[key] = Number(attributeValue);
+                }
+                break;
+              }
+              case "boolean": {
+                newAttributes[key] = attributeValue === "on";
+                break;
+              }
+              default: {
+                newAttributes[key] = String(attributeValue);
+                break;
+              }
             }
-            break;
-          }
-          case "boolean": {
-            newAttributes[key] = result[index] === "on";
-            break;
-          }
-          default: {
-            newAttributes[key] = result[index];
-            break;
           }
         }
       }
@@ -330,10 +365,9 @@ export class YeeAccessory {
       this.onUpdateAttributes(newAttributes);
       transaction?.resolve();
     } else if (error) {
-      if (error.message.includes("quota")) {
+      if (error.message && error.message.includes("quota")) {
         this.warn(`quota exceeded for request [${id}]`);
         this.floodAlarm = Date.now();
-        // this.onDeviceDisconnected();
       } else {
         this.error(`Error returned for request [${id}]: ${JSON.stringify(error)}`);
       }
@@ -379,12 +413,10 @@ export class YeeAccessory {
         this.attributes.power = false;
         this.attributes.bg_power = false;
         this.log("configured to mark as powered-off when disconnected");
-        for (const service of this.services) service.onPowerOff();
+        for (const service of this.services) {
+          service.onPowerOff();
+        }
       }
-    }
-    if (this.interval) {
-      clearInterval(this.interval);
-      delete this.interval;
     }
   };
 
@@ -456,7 +488,7 @@ export class YeeAccessory {
 
   public sendCommand(method: string, parameters: Array<string | number | boolean>) {
     if (!this.connected) {
-      this.warn("send command but device doesn't seem connected");
+      this.debug("send command but device doesn't seem connected");
     }
     const supportedCommands = this.device.info.support.split(",");
     if (!supportedCommands.includes) {
@@ -482,13 +514,23 @@ export class YeeAccessory {
       const id = this.sendCommand(method, parameters);
       this.debug(`sent command ${id}: ${method}`, parameters);
       this.transactions.set(id, { resolve, reject, timestamp });
+
+      const timeoutMs = this.platform.config.timeout || 5000;
+      setTimeout(() => {
+        const tx = this.transactions.get(id);
+        if (tx) {
+          this.transactions.delete(id);
+          tx.reject(new Error(`Command ${method} (id ${id}) timed out`));
+        }
+      }, timeoutMs);
     });
   }
 
   private clearOldTransactions() {
+    const now = Date.now();
     for (const [key, item] of this.transactions.entries()) {
-      // clear transactions older than 60s
-      if (item.timestamp > Date.now() + 60_000) {
+      // clear transactions older than 30s
+      if (now - item.timestamp > 30_000) {
         this.log(`error: timeout for request ${key}`);
         item.reject(new Error("timeout"));
         this.transactions.delete(key);
@@ -508,19 +550,15 @@ export class YeeAccessory {
           ((this.platform.config.timeout || 5000) + (this.platform.config.interval || 60_000)) / 1000;
         if (this.updateTimestamp !== 0 && updateSince > updateThreshold) {
           this.log(
-            `No update received within ${updateSince}s (Threshold: ${updateThreshold} (${this.platform.config.timeout}+${this.platform.config.interval}) => switching to unreachable`
+            `No update received within ${updateSince}s (Threshold: ${updateThreshold} (${this.platform.config.timeout}+${this.platform.config.interval}) => reconnecting...`
           );
-          this.onDeviceDisconnected();
+          this.device.reconnect();
         } else {
           this.sendHeartbeat();
         }
       }
-      //
     } else {
-      if (this.interval) {
-        clearInterval(this.interval);
-        delete this.interval;
-      }
+      this.device.reconnect();
     }
     this.clearOldTransactions();
   };

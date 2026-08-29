@@ -51,13 +51,23 @@ class Discovery extends node_events_1.EventEmitter {
         this.socket = node_dgram_1.default.createSocket({ type: "udp4", reuseAddr: true });
     }
     discover() {
-        const buffer = Buffer.from(options.discoveryMsg);
-        this.socket.send(buffer, 0, buffer.length, options.port, options.multicastAddr);
+        try {
+            const buffer = Buffer.from(options.discoveryMsg);
+            this.socket.send(buffer, 0, buffer.length, options.port, options.multicastAddr);
+        }
+        catch (_a) {
+            // ignore socket send errors
+        }
     }
     listen() {
         this.socket.on("listening", () => {
             this.discover();
             this.emit("started");
+            if (!this.interval) {
+                this.interval = setInterval(() => {
+                    this.discover();
+                }, 60000);
+            }
         });
         this.socket.on("message", this.onMessage);
         this.socket.bind(options.port, () => {
