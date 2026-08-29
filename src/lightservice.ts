@@ -396,12 +396,12 @@ export class LightService {
       delete this.lastHue;
       delete this.lastSat;
       this.log(`set ${prefix}color (HSV) to hue=${hue}, sat=${sat}`);
-      await this.sendAnimatedCommand(`${prefix}set_hsv`, hsv);
-      if (prefix == "bg_") {
-        this.setAttributes({ bg_hue: hue, bg_sat: sat });
+      if (prefix === "bg_") {
+        this.setAttributes({ bg_power: true, bg_hue: hue, bg_sat: sat });
       } else {
-        this.setAttributes({ hue, sat });
+        this.setAttributes({ power: true, hue, sat });
       }
+      await this.sendAnimatedCommand(`${prefix}set_hsv`, hsv);
       this.saveDefaultIfNeeded();
     }
   }

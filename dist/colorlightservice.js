@@ -30,10 +30,12 @@ class ColorLightService extends lightservice_1.LightService {
         this.handleCharacteristic(this.platform.Characteristic.Brightness, async () => this.getAttribute("bright"), async (value) => {
             this.log(`set brightness to ${value}`);
             if (value > 0) {
+                this.setAttributes({ power: true, bright: value });
                 await this.sendAnimatedCommand("set_bright", value);
             }
             else {
                 this.cancelAllDebounces();
+                this.setAttributes({ power: false, bright: 0 });
                 await this.sendSuddenCommand("set_power", "off");
                 this.log(`set brightness to 0, power off`);
             }
@@ -48,8 +50,8 @@ class ColorLightService extends lightservice_1.LightService {
                 const kelvin = (0, lightservice_1.convertColorTemperature)(value);
                 await this.ensurePowerMode(lightservice_1.POWERMODE_CT);
                 this.log(`setCT: ${(0, lightservice_1.convertColorTemperature)(value)}`);
+                this.setAttributes({ power: true, ct: kelvin });
                 await this.sendAnimatedCommand("set_ct_abx", kelvin);
-                this.setAttributes({ ct: kelvin });
                 this.updateColorFromCT(value);
                 this.saveDefaultIfNeeded();
             });

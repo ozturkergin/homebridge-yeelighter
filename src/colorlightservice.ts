@@ -35,9 +35,11 @@ export class ColorLightService extends LightService implements ConcreteLightServ
       async (value) => {
         this.log(`set brightness to ${value}`);
         if (value > 0) {
+          this.setAttributes({ power: true, bright: value });
           await this.sendAnimatedCommand("set_bright", value);
         } else {
           this.cancelAllDebounces();
+          this.setAttributes({ power: false, bright: 0 });
           await this.sendSuddenCommand("set_power", "off");
           this.log(`set brightness to 0, power off`);
         }
@@ -56,8 +58,8 @@ export class ColorLightService extends LightService implements ConcreteLightServ
           const kelvin = convertColorTemperature(value);
           await this.ensurePowerMode(POWERMODE_CT);
           this.log(`setCT: ${convertColorTemperature(value)}`);
+          this.setAttributes({ power: true, ct: kelvin });
           await this.sendAnimatedCommand("set_ct_abx", kelvin);
-          this.setAttributes({ ct: kelvin });
           this.updateColorFromCT(value);
           this.saveDefaultIfNeeded();
         }

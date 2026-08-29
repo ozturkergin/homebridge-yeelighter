@@ -51,14 +51,13 @@ class BackgroundLightService extends lightservice_1.LightService {
         this.handleCharacteristic(this.platform.Characteristic.Brightness, async () => this.getAttribute("bg_bright"), async (value) => {
             if (value > 0) {
                 this.log(`set bg brightness to ${value}`);
+                this.setAttributes({ bg_power: true, bg_bright: value });
                 await this.sendAnimatedCommand("bg_set_bright", value);
-                this.setAttributes({ bg_bright: value });
-                // this.updateCharacteristic(this.platform.Characteristic.Brightness, value);
             }
             else {
                 this.log(`set brightness to 0, power off`);
                 this.cancelAllDebounces();
-                this.updateCharacteristic(this.platform.Characteristic.Brightness, 0);
+                this.setAttributes({ bg_power: false, bg_bright: 0 });
                 await this.sendSuddenCommand("bg_set_power", "off");
             }
             this.saveDefaultIfNeeded();
@@ -70,6 +69,7 @@ class BackgroundLightService extends lightservice_1.LightService {
             }, async (value) => {
                 await this.ensurePowerMode(lightservice_1.POWERMODE_CT, "bg_");
                 this.log(`setCT ${(0, lightservice_1.convertColorTemperature)(value)}`);
+                this.setAttributes({ bg_power: true, bg_ct: (0, lightservice_1.convertColorTemperature)(value) });
                 await this.sendAnimatedCommand("bg_set_ct_abx", (0, lightservice_1.convertColorTemperature)(value));
                 this.updateColorFromCT(value);
                 this.saveDefaultIfNeeded();

@@ -26,14 +26,14 @@ class WhiteLightService extends lightservice_1.LightService {
             return attributes.bright;
         }, async (value) => {
             if (value > 0) {
+                this.setAttributes({ power: true, bright: value });
                 await this.ensurePowerMode(0);
                 await this.sendAnimatedCommand("set_bright", value);
-                this.setAttributes({ power: true, bright: value });
                 this.saveDefaultIfNeeded();
             }
             else {
-                await this.sendSuddenCommand("set_power", "off");
                 this.setAttributes({ power: false, bright: 0 });
+                await this.sendSuddenCommand("set_power", "off");
             }
         });
     }

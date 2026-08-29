@@ -363,7 +363,8 @@ class YeeAccessory {
         return overrideConfig || { id: device.id };
     }
     setAttributes(attributes) {
-        this.attributes = { ...this.attributes, ...attributes };
+        const newAttributes = { ...this.attributes, ...attributes };
+        this.onUpdateAttributes(newAttributes);
     }
     connectDevice(device) {
         device.connect();

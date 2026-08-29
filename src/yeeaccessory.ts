@@ -265,7 +265,8 @@ export class YeeAccessory {
   };
 
   public setAttributes(attributes: Partial<Attributes>) {
-    this.attributes = { ...this.attributes, ...attributes };
+    const newAttributes = { ...this.attributes, ...attributes };
+    this.onUpdateAttributes(newAttributes);
   }
 
   private onDeviceUpdate = (update: IncomingMessage) => {
