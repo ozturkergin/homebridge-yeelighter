@@ -47,7 +47,7 @@ export declare class YeeAccessory {
     private interval?;
     private transactions;
     private keepAlives;
-    private static handledAccessories;
+    static handledAccessories: Map<string, YeeAccessory>;
     private floodAlarm?;
     static instance(device: Device, platform: YeelighterPlatform, accessory: PlatformAccessory, ambientAccessory?: PlatformAccessory): YeeAccessory;
     get detailedLogging(): boolean;

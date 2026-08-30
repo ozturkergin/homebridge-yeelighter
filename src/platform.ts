@@ -128,7 +128,7 @@ export class YeelighterPlatform implements DynamicPlatformPlugin {
       }
 
       if (overrideConfig) {
-        this.log.info(`Override config for ${detectedInfo.id}: ${JSON.stringify(overrideConfig)}`);
+        this.log.debug(`Override config for ${detectedInfo.id}: ${JSON.stringify(overrideConfig)}`);
         if (overrideConfig.ignored) {
           this.log.info(`Ignoring ${detectedInfo.id} as configured.`);
           // see if an accessory with the same uuid has already been registered and restored from
@@ -185,7 +185,12 @@ export class YeelighterPlatform implements DynamicPlatformPlugin {
       if (existingAccessory) {
         // the accessory already exists
         if (device) {
-          this.log.info(`New (cached) ${newDeviceInfo.model} [${newDeviceInfo.id}] found at ${newDeviceInfo.location}`);
+          const isKnown = YeeAccessory.handledAccessories.has(newDeviceInfo.id);
+          if (isKnown) {
+            this.log.debug(`Discovered active ${newDeviceInfo.model} [${newDeviceInfo.id}] at ${newDeviceInfo.location}`);
+          } else {
+            this.log.info(`New (cached) ${newDeviceInfo.model} [${newDeviceInfo.id}] found at ${newDeviceInfo.location}`);
+          }
           // update the accessory.csontext
           existingAccessory.context.device = newDeviceInfo;
           const updateAccessories = [existingAccessory];

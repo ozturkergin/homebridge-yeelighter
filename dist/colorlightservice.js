@@ -6,7 +6,7 @@ class ColorLightService extends lightservice_1.LightService {
     constructor(parameters) {
         super(parameters);
         this.onAttributesUpdated = (newAttributes) => {
-            this.log(`color light updated ${JSON.stringify(newAttributes)}`);
+            this.debug(`color light updated ${JSON.stringify(newAttributes)}`);
             this.powerMode = (0, lightservice_1.powerModeFromColorModeAndActiveMode)(newAttributes.color_mode, newAttributes.active_mode);
             if (this.powerMode === lightservice_1.POWERMODE_HSV) {
                 this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.sat);

@@ -97,7 +97,7 @@ export class ColorLightService extends LightService implements ConcreteLightServ
   }
 
   public onAttributesUpdated = (newAttributes: Attributes) => {
-    this.log(`color light updated ${JSON.stringify(newAttributes)}`);
+    this.debug(`color light updated ${JSON.stringify(newAttributes)}`);
     this.powerMode = powerModeFromColorModeAndActiveMode(newAttributes.color_mode, newAttributes.active_mode);
     if (this.powerMode === POWERMODE_HSV) {
       this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.sat);

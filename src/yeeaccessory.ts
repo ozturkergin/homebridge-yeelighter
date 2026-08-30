@@ -80,7 +80,7 @@ export class YeeAccessory {
   private transactions = new Map<number, Deferred<void>>();
   private keepAlives = new Set<number>();
 
-  private static handledAccessories = new Map<string, YeeAccessory>();
+  public static handledAccessories = new Map<string, YeeAccessory>();
   private floodAlarm?: number;
 
   public static instance(

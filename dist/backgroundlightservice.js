@@ -6,7 +6,7 @@ class BackgroundLightService extends lightservice_1.LightService {
     constructor(parameters) {
         super(parameters, "background");
         this.onAttributesUpdated = (newAttributes) => {
-            this.log(`backlight updated ${JSON.stringify(newAttributes)}`);
+            this.debug(`backlight updated ${JSON.stringify(newAttributes)}`);
             this.powerMode = (0, lightservice_1.powerModeFromColorModeAndActiveMode)(newAttributes.bg_lmode, 0);
             this.updateCharacteristic(this.platform.Characteristic.Saturation, newAttributes.bg_sat);
             this.updateCharacteristic(this.platform.Characteristic.Hue, newAttributes.bg_hue);

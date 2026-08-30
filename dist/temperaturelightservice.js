@@ -7,7 +7,7 @@ class TemperatureLightService extends lightservice_1.LightService {
         super(parameters);
         this.blocker = false;
         this.onAttributesUpdated = (newAttributes) => {
-            this.log(`temperature light updated ${JSON.stringify(newAttributes)}`);
+            this.debug(`temperature light updated ${JSON.stringify(newAttributes)}`);
             this.powerMode = (0, lightservice_1.powerModeFromColorModeAndActiveMode)(newAttributes.color_mode, newAttributes.active_mode);
             this.updateCharacteristic(this.platform.Characteristic.On, newAttributes.power);
             this.updateCharacteristic(this.platform.Characteristic.Brightness, this.getBrightness(newAttributes));
