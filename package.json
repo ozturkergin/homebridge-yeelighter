@@ -1,6 +1,6 @@
 {
   "name": "homebridge-yeelighter-ergin",
-  "displayName": "Yeelighter",
+  "displayName": "Homebridge Yeelighter",
   "version": "1.0.1",
   "description": "Yeelight support for Homebridge with particular support of ceiling lights",
   "license": "MIT",
@@ -72,17 +72,17 @@
   "scripts": {
     "lint": "eslint src/**.ts --max-warnings=0",
     "watch": "npm run build && npm link && nodemon",
-    "clean": "rm -rf ./dist",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc",
     "pre-commit": "lint-staged",
-    "prepublishOnly": "pnpm clean && pnpm lint && pnpm build",
+    "prepublishOnly": "npm run clean && npm run lint && npm run build",
     "start": "/usr/local/bin/homebridge -D -P ../homebridge-yeelighter-ergin",
     "debug": "DEBUG=* /usr/local/bin/homebridge -D -P ../homebridge-yeelighter-ergin",
-    "postversion": "git push --tags && pnpm publish . --tag $npm_package_version && git push && echo \"Successfully released version $npm_package_version!\"",
+    "postversion": "git push --tags && npm publish && git push",
     "release-commit": "standard-version -a",
-    "release": "standard-version -r minor && git push --follow-tags origin master && pnpm publish",
-    "release-patch": "standard-version -r patch && git push --follow-tags origin master && pnpm publish",
-    "release-beta": "standard-version -p beta && git push --follow-tags origin master && pnpm publish --tag=beta",
+    "release": "standard-version -r minor && git push --follow-tags origin master && npm publish",
+    "release-patch": "standard-version -r patch && git push --follow-tags origin master && npm publish",
+    "release-beta": "standard-version -p beta && git push --follow-tags origin master && npm publish --tag=beta",
     "commit": "cz"
   },
   "config": {

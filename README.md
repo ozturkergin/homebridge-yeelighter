@@ -14,10 +14,16 @@ This is a fork of the original [homebridge-yeelighter](https://github.com/cellco
 
 ## Installation
 
-If you are running the Homebridge service (`hb-service`), you can install this plugin directly:
+Search for `homebridge-yeelighter-ergin` in the Homebridge UI **Plugins** tab and click **Install**, or install via npm:
 
 ```bash
-sudo hb-service add https://github.com/ozturkergin/homebridge-yeelighter
+npm install -g homebridge-yeelighter-ergin
+```
+
+If you are running the Homebridge service (`hb-service`), you can also install it with:
+
+```bash
+sudo hb-service add homebridge-yeelighter-ergin
 ```
 
 ## Configuration
