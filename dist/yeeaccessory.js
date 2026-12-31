@@ -29,8 +29,9 @@ class YeeAccessory {
         const cache = YeeAccessory.handledAccessories.get(device.info.id);
         if (cache) {
             cache.debug("cache hit");
+            const endpointChanged = cache.device.info.host !== device.info.host || cache.device.info.port !== device.info.port;
             cache.device.updateDevice(device.info);
-            if (!cache.connected) {
+            if (!cache.connected || endpointChanged) {
                 cache.device.reconnect();
             }
             return cache;
@@ -56,16 +57,16 @@ class YeeAccessory {
         this.transactions = new Map();
         this.keepAlives = new Set();
         this.debug = (message, ...optionalParameters) => {
-            this.platform.log.debug(`[${this.name}] ${message}`, optionalParameters);
+            this.platform.log.debug(`[${this.name}] ${message}`, ...optionalParameters);
         };
         this.log = (message, ...optionalParameters) => {
-            this.platform.log.info(`[${this.name}] ${message}`, optionalParameters);
+            this.platform.log.info(`[${this.name}] ${message}`, ...optionalParameters);
         };
         this.warn = (message, ...optionalParameters) => {
-            this.platform.log.warn(`[${this.name}] ${message}`, optionalParameters);
+            this.platform.log.warn(`[${this.name}] ${message}`, ...optionalParameters);
         };
         this.error = (message, ...optionalParameters) => {
-            this.platform.log.error(`[${this.name}] ${message}`, optionalParameters);
+            this.platform.log.error(`[${this.name}] ${message}`, ...optionalParameters);
         };
         this.getAttributes = async () => {
             const now = Date.now();
@@ -222,6 +223,7 @@ class YeeAccessory {
         };
         this.onDeviceConnected = async () => {
             this.connected = true;
+            this.lastError = undefined;
             this.log(`${this.info.model} Connected`);
             try {
                 // dont await. We're in an interval handler.
@@ -229,6 +231,10 @@ class YeeAccessory {
             }
             catch (error) {
                 this.error("Failed to retrieve attributes", error);
+            }
+            if (this.interval) {
+                clearInterval(this.interval);
+                this.interval = undefined;
             }
             if (this.platform.config.interval !== 0) {
                 this.interval = setInterval(this.onInterval, this.platform.config.interval || 60000);
@@ -250,7 +256,14 @@ class YeeAccessory {
             }
         };
         this.onDeviceError = (error) => {
-            this.log("Device Error", error);
+            const errorMessage = (error === null || error === void 0 ? void 0 : error.message) || String(error);
+            const errorKey = (error === null || error === void 0 ? void 0 : error.code) ? `${error.code}:${errorMessage}` : errorMessage;
+            if (this.lastError === errorKey) {
+                this.debug(`Device Error (repeated): ${errorMessage}`);
+                return;
+            }
+            this.lastError = errorKey;
+            this.warn(`Device Error: ${errorMessage}`);
         };
         this.onInterval = () => {
             if (this.connected) {
@@ -271,7 +284,7 @@ class YeeAccessory {
                     }
                 }
             }
-            else {
+            else if (!this.device.isReconnecting) {
                 this.device.reconnect();
             }
             this.clearOldTransactions();

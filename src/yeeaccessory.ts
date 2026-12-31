@@ -82,6 +82,7 @@ export class YeeAccessory {
 
   public static handledAccessories = new Map<string, YeeAccessory>();
   private floodAlarm?: number;
+  private lastError?: string;
 
   public static instance(
     device: Device,
@@ -92,8 +93,10 @@ export class YeeAccessory {
     const cache = YeeAccessory.handledAccessories.get(device.info.id);
     if (cache) {
       cache.debug("cache hit");
+      const endpointChanged =
+        cache.device.info.host !== device.info.host || cache.device.info.port !== device.info.port;
       cache.device.updateDevice(device.info);
-      if (!cache.connected) {
+      if (!cache.connected || endpointChanged) {
         cache.device.reconnect();
       }
       return cache;
@@ -209,19 +212,19 @@ export class YeeAccessory {
   }
 
   public debug = (message?: unknown, ...optionalParameters: unknown[]): void => {
-    this.platform.log.debug(`[${this.name}] ${message}`, optionalParameters);
+    this.platform.log.debug(`[${this.name}] ${message}`, ...optionalParameters);
   };
 
   public log = (message?: unknown, ...optionalParameters: unknown[]): void => {
-    this.platform.log.info(`[${this.name}] ${message}`, optionalParameters);
+    this.platform.log.info(`[${this.name}] ${message}`, ...optionalParameters);
   };
 
   public warn = (message?: unknown, ...optionalParameters: unknown[]): void => {
-    this.platform.log.warn(`[${this.name}] ${message}`, optionalParameters);
+    this.platform.log.warn(`[${this.name}] ${message}`, ...optionalParameters);
   };
 
   public error = (message?: unknown, ...optionalParameters: unknown[]): void => {
-    this.platform.log.error(`[${this.name}] ${message}`, optionalParameters);
+    this.platform.log.error(`[${this.name}] ${message}`, ...optionalParameters);
   };
 
   private lastFetchTime?: number;
@@ -392,6 +395,7 @@ export class YeeAccessory {
 
   private onDeviceConnected = async () => {
     this.connected = true;
+    this.lastError = undefined;
     this.log(`${this.info.model} Connected`);
 
     try {
@@ -399,6 +403,11 @@ export class YeeAccessory {
       this.sendHeartbeat();
     } catch (error) {
       this.error("Failed to retrieve attributes", error);
+    }
+
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = undefined;
     }
 
     if (this.platform.config.interval !== 0) {
@@ -421,8 +430,15 @@ export class YeeAccessory {
     }
   };
 
-  private onDeviceError = (error) => {
-    this.log("Device Error", error);
+  private onDeviceError = (error: NodeJS.ErrnoException) => {
+    const errorMessage = error?.message || String(error);
+    const errorKey = error?.code ? `${error.code}:${errorMessage}` : errorMessage;
+    if (this.lastError === errorKey) {
+      this.debug(`Device Error (repeated): ${errorMessage}`);
+      return;
+    }
+    this.lastError = errorKey;
+    this.warn(`Device Error: ${errorMessage}`);
   };
 
   connectDevice(device: Device) {
@@ -558,7 +574,7 @@ export class YeeAccessory {
           this.sendHeartbeat();
         }
       }
-    } else {
+    } else if (!this.device.isReconnecting) {
       this.device.reconnect();
     }
     this.clearOldTransactions();

@@ -35,11 +35,14 @@ export declare class Device extends EventEmitter {
     info: DeviceInfo;
     debug: boolean;
     connected: boolean;
+    connecting: boolean;
     forceDisconnect: boolean;
     retryTimer?: NodeJS.Timeout;
+    private retryCount;
     socket?: net.Socket;
     rest: string;
     constructor(info: DeviceInfo);
+    get isReconnecting(): boolean;
     reconnect(): void;
     connect(): void;
     disconnect(forceDisconnect?: boolean): void;

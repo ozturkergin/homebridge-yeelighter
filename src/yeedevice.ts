@@ -51,6 +51,9 @@ export interface Command {
   params: Array<number | string | boolean>;
 }
 
+const INITIAL_RETRY_DELAY = 5000;
+const MAX_RETRY_DELAY = 60_000;
+
 /**
  * Handles the connection to a concrete Yee light.
  */
@@ -58,8 +61,10 @@ export class Device extends EventEmitter {
   info: DeviceInfo;
   debug: boolean;
   connected: boolean;
+  connecting: boolean;
   forceDisconnect: boolean;
   retryTimer?: NodeJS.Timeout;
+  private retryCount = 0;
   socket?: net.Socket;
   rest = "";
   constructor(info: DeviceInfo) {
@@ -67,12 +72,18 @@ export class Device extends EventEmitter {
     this.info = info;
     this.debug = this.info.debug || false;
     this.connected = false;
+    this.connecting = false;
     this.forceDisconnect = false;
+  }
+
+  get isReconnecting(): boolean {
+    return this.connecting || Boolean(this.retryTimer);
   }
 
   reconnect() {
     try {
       this.forceDisconnect = false;
+      this.retryCount = 0;
       if (this.socket) {
         this.socket.removeAllListeners();
         this.socket.destroy();
@@ -95,6 +106,7 @@ export class Device extends EventEmitter {
         this.socket.removeAllListeners();
         this.socket.destroy();
       }
+      this.connecting = true;
       this.socket = new net.Socket({ allowHalfOpen: false });
       this.bindSocket();
       this.socket.connect({ host: this.info.host, port: this.info.port }, () => {
@@ -109,6 +121,7 @@ export class Device extends EventEmitter {
   disconnect(forceDisconnect = true) {
     this.forceDisconnect = forceDisconnect;
     this.connected = false;
+    this.connecting = false;
     if (this.socket) {
       this.socket.removeAllListeners();
       this.socket.destroy();
@@ -154,13 +167,19 @@ export class Device extends EventEmitter {
       return;
     }
 
+    const retryDelay = Math.min(INITIAL_RETRY_DELAY * 2 ** Math.min(this.retryCount, 10), MAX_RETRY_DELAY);
+    this.retryCount += 1;
+
     if (error) {
       this.emit("deviceError", error);
       if (this.debug) {
-        console.log(`[${this.info.id}] Socket closed with error "${error.name}", retrying in 5s:`, error.message);
+        console.log(
+          `[${this.info.id}] Socket closed with error "${error.name}", retrying in ${retryDelay / 1000}s:`,
+          error.message
+        );
       }
     } else if (this.debug) {
-      console.log(`[${this.info.id}] Socket closed, retrying in 5s`);
+      console.log(`[${this.info.id}] Socket closed, retrying in ${retryDelay / 1000}s`);
     }
 
     this.disconnect(false);
@@ -170,12 +189,15 @@ export class Device extends EventEmitter {
       delete this.retryTimer;
     }
     this.retryTimer = setTimeout(() => {
+      delete this.retryTimer;
       this.connect();
-    }, 5000);
+    }, retryDelay);
   }
 
   didConnect() {
     this.connected = true;
+    this.connecting = false;
+    this.retryCount = 0;
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       delete this.retryTimer;
@@ -217,7 +239,9 @@ export class Device extends EventEmitter {
       if (this.debug) {
         console.log(`[${this.info.id}] sendCommand called while disconnected, attempting reconnect...`);
       }
-      this.reconnect();
+      if (!this.connecting) {
+        this.reconnect();
+      }
       return false;
     }
   }

@@ -1,7 +1,7 @@
 {
   "name": "homebridge-yeelighter-ergin",
   "displayName": "Homebridge Yeelighter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Yeelight support for Homebridge with particular support of ceiling lights",
   "license": "MIT",
   "keywords": [
